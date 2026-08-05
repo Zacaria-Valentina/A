@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cyber-Hardware: Nexus Core 50</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --neon-cyan: #00f3ff;
+            --neon-purple: #9d00ff;
+            --cyber-dark: #05050c;
+            --panel-bg: rgba(13, 14, 28, 0.88);
+            --text-main: #e0e5ff;
+            --neon-green: #00ff88;
+            --neon-red: #ff0055;
+            --neon-gold: #ffcc00;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Rajdhani', sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--cyber-dark);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        #bg-canvas {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 0;
+        }
+
+        /* Overlay Cyber Grid */
+        body::after {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(rgba(18, 16, 26, 0) 50%, rgba(0, 0, 0, 0.35) 50%);
+            background-size: 100% 4px;
+            z-index: 1;
+            pointer-events: none;
+            opacity: 0.7;
+        }
+
+        #app-container {
+            position: relative;
+            z-index: 2;
+            width: 900px;
+            max-width: 95vw;
+            height: 650px;
+            max-height: 95vh;
+            background: var(--panel-bg);
+            border: 2px solid var(--neon-cyan);
+            border-radius: 12px;
+            box-shadow: 0 0 25px rgba(0, 243, 255, 0.25), inset 0 0 15px rgba(157, 0, 255, 0.15);
+            backdrop-filter: blur(12px);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* HUD Superior */
+        .hud-bar {
+            width: 100%;
+            background: rgba(5, 5, 12, 0.95);
+            border-bottom: 1px solid var(--neon-purple);
+            padding: 10px 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.85rem;
+        }
+
+        .hud-group {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .hud-card {
+            background: rgba(0, 243, 255, 0.05);
+            border: 1px solid rgba(0, 243, 255, 0.25);
+            padding: 5px 10px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .hud-val {
+            color: #fff;
+            font-weight: bold;
+            text-shadow: 0 0 6px var(--neon-cyan);
+        }
+
+        .xp-bar-outer {
+            width: 70px;
+            height: 8px;
+            background: #111;
+            border: 1px solid var(--neon-purple);
+            border-radius: 4px;
+            overflow: hidden;
+            display: inline-block;
+        }
+
+        #xp-bar-inner {
+            height: 100%;
+            width: 0%;
+            background: var(--neon-purple);
+            box-shadow: 0 0 8px var(--neon-purple);
+            transition: width 0.3s ease;
+        }
+
+        /* Pantallas */
+        .screen {
+            position: absolute;
+            top: 45px; left: 0; right: 0; bottom: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 25px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+            transform: scale(0.98);
+        }
+
+        .screen.active {
+            opacity: 1;
+            pointer-events: all;
+            transform: scale(1);
+        }
+
+        h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.8rem;
+            color: #fff;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            text-shadow: 0 0 10px var(--neon-cyan), 0 0 20px var(--neon-purple);
+            margin-bottom: 5px;
+            text-align: center;
+        }
+
+        .subtitle {
+            color: var(--neon-cyan);
+            font-size: 1rem;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            margin-bottom: 25px;
+        }
+
+        /* Botones Estilo Cyberpunk */
+        .btn {
+            background: rgba(157, 0, 255, 0.1);
+            color: var(--neon-cyan);
+            border: 1px solid var(--neon-cyan);
+            padding: 12px 24px;
+            margin: 6px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            border-radius: 4px;
+            cursor: pointer;
+            width: 280px;
+            text-align: center;
+            transition: all 0.25s ease;
+            box-shadow: 0 0 10px rgba(0, 243, 255, 0.1);
+        }
+
+        .btn:hover {
+            background: var(--neon-cyan);
+            color: var(--cyber-dark);
+            box-shadow: 0 0 20px var(--neon-cyan);
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            border-color: var(--neon-purple);
+            color: #d1a3ff;
+        }
+
+        .btn-secondary:hover {
+            background: var(--neon-purple);
+            color: #fff;
+            box-shadow: 0 0 20px var(--neon-purple);
+        }
+
+        /* Temporizador */
+        .timer-line-container {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            position: absolute;
+            top: 45px; left: 0;
+        }
+
+        #timer-line {
+            height: 100%;
+            width: 100%;
+            background: var(--neon-cyan);
+            box-shadow: 0 0 8px var(--neon-cyan);
+        }
+
+        /* Preguntas y Opciones */
+        #quiz-screen {
+            justify-content: flex-start;
+            padding-top: 25px;
+        }
+
+        #question-header {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            color: var(--neon-cyan);
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        #question-box {
+            background: rgba(0, 243, 255, 0.03);
+            border: 1px solid rgba(0, 243, 255, 0.3);
+            border-left: 4px solid var(--neon-purple);
+            border-radius: 6px;
+            padding: 18px;
+            width: 100%;
+            text-align: left;
+            margin-bottom: 15px;
+            min-height: 90px;
+            font-size: 1.15rem;
+            line-height: 1.4;
+            color: #fff;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            width: 100%;
+        }
+
+        .opt-btn {
+            background: rgba(13, 14, 28, 0.9);
+            border: 1px solid rgba(157, 0, 255, 0.3);
+            color: var(--text-main);
+            padding: 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            text-align: left;
+            transition: all 0.2s;
+            line-height: 1.3;
+        }
+
+        .opt-btn:hover {
+            border-color: var(--neon-cyan);
+            background: rgba(0, 243, 255, 0.1);
+            color: #fff;
+            box-shadow: 0 0 12px rgba(0, 243, 255, 0.25);
+        }
+
+        .opt-btn.correct {
+            background: rgba(0, 255, 136, 0.2) !important;
+            color: #fff !important;
+            border-color: var(--neon-green) !important;
+            box-shadow: 0 0 18px var(--neon-green) !important;
+        }
+
+        .opt-btn.wrong {
+            background: rgba(255, 0, 85, 0.2) !important;
+            color: #fff !important;
+            border-color: var(--neon-red) !important;
+            box-shadow: 0 0 18px var(--neon-red) !important;
+            animation: shake 0.3s ease;
+        }
+
+        /* Modal Retroalimentación */
+        #feedback-box {
+            margin-top: 15px;
+            padding: 12px 16px;
+            background: rgba(5, 5, 12, 0.95);
+            border: 1px solid var(--neon-cyan);
+            border-radius: 6px;
+            width: 100%;
+            font-size: 0.9rem;
+            line-height: 1.4;
+            display: none;
+            text-align: left;
+        }
+
+        #feedback-box strong { color: var(--neon-cyan); }
+
+        /* Medallas Grid */
+        .badges-grid {
+            display: flex;
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .badge-card {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 0.8rem;
+            width: 110px;
+            opacity: 0.35;
+            transition: all 0.3s;
+        }
+
+        .badge-card.unlocked {
+            opacity: 1;
+            border-color: var(--neon-gold);
+            box-shadow: 0 0 15px rgba(255, 204, 0, 0.3);
+            color: var(--neon-gold);
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            75% { transform: translateX(6px); }
+        }
+
+        @media (max-width: 700px) {
+            .options-grid { grid-template-columns: 1fr; }
+            h1 { font-size: 2rem; }
+            #app-container { height: 100vh; max-height: 100vh; border-radius: 0; border: none; }
+            .btn { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="bg-canvas"></canvas>
+
+    <div id="app-container">
+        <div class="hud-bar">
+            <div class="hud-group">
+                <div class="hud-card">❤️ <span id="lives-val" class="hud-val">3</span></div>
+                <div class="hud-card">🏆 <span id="score-val" class="hud-val">0</span></div>
+                <div class="hud-card">🔥 x<span id="streak-val" class="hud-val">1.0</span></div>
+            </div>
+            <div class="hud-group">
+                <div class="hud-card">🪙 <span id="coins-val" class="hud-val">0</span></div>
+                <div class="hud-card">Nvl <span id="lvl-val" class="hud-val">1</span>
+                    <div class="xp-bar-outer"><div id="xp-bar-inner"></div></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="timer-line-container">
+            <div id="timer-line"></div>
+        </div>
+
+        <div id="menu-screen" class="screen active">
+            <h1>NEXUS CORE 50</h1>
+            <div class="subtitle">Hardware & Microarquitectura CPU</div>
+            <button class="btn" onclick="showScreen('difficulty-screen')">Iniciar Juego</button>
+            <button class="btn btn-secondary" onclick="showScreen('profile-screen')">Perfil & Logros</button>
+            <button class="btn btn-secondary" onclick="showScreen('scores-screen')">Ranking Local</button>
+            <button class="btn btn-secondary" onclick="showScreen('config-screen')">Configuración</button>
+        </div>
+
+        <div id="difficulty-screen" class="screen">
+            <h1>DIFICULTAD DEL SISTEMA</h1>
+            <div class="subtitle">Selecciona el nivel de evaluación</div>
+            <button class="btn" onclick="startGame('easy')">FÁCIL<br><small style="font-size:0.65rem; color:#aaa;">Conceptos Básicos / 25s</small></button>
+            <button class="btn" onclick="startGame('medium')">MEDIA<br><small style="font-size:0.65rem; color:#aaa;">Técnica Avanzada / 18s</small></button>
+            <button class="btn" onclick="startGame('hard')">DIFÍCIL<br><small style="font-size:0.65rem; color:#aaa;">Diagnóstico Experto / 10s</small></button>
+            <br>
+            <button class="btn btn-secondary" style="width:160px;" onclick="showScreen('menu-screen')">Volver</button>
+        </div>
+
+        <div id="quiz-screen" class="screen">
+            <div id="question-header">
+                <span id="question-category">CATEGORÍA: CPU ARCHITECTURE</span>
+                <span id="question-counter">PREGUNTA 1/50</span>
+            </div>
+
+            <div id="question-box">
+                Cargando enunciado...
+            </div>
+
+            <div class="options-grid" id="options-container"></div>
+
+            <div id="feedback-box">
+                <strong>REGISTRO DE RETROALIMENTACIÓN:</strong>
+                <p id="feedback-text" style="margin-top: 4px;"></p>
+                <button class="btn" style="margin-top: 10px; height: 38px; padding: 5px; width: 100%; font-size:0.85rem;" onclick="nextQuestion()">CONTINUAR OPERACIÓN</button>
+            </div>
+        </div>
+
+        <div id="profile-screen" class="screen">
+            <h1>PERFIL DEL TÉCNICO</h1>
+            <div style="margin: 15px 0; text-align: center;">
+                <p style="font-size: 1.2rem;">NIVEL DE ACCESO: <strong id="prof-lvl" style="color:var(--neon-cyan);">1</strong></p>
+                <p>Experiencia XP: <span id="prof-xp">0</span> / 100</p>
+            </div>
+            <h3 style="font-family:'Orbitron'; color:var(--neon-purple); margin-top:10px;">MEDALLAS & RECOMPENSAS</h3>
+            <div class="badges-grid">
+                <div id="badge-1" class="badge-card">⚡<br><strong>Primer Acierto</strong></div>
+                <div id="badge-2" class="badge-card">🔥<br><strong>Racha x2</strong></div>
+                <div id="badge-3" class="badge-card">💎<br><strong>Overclocker</strong></div>
+            </div>
+            <button class="btn btn-secondary" onclick="showScreen('menu-screen')">Volver al Menú</button>
+        </div>
+
+        <div id="results-screen" class="screen">
+            <h1 id="results-title">DIAGNÓSTICO FINAL</h1>
+            <div style="background: rgba(0, 243, 255, 0.05); border: 1px solid var(--neon-cyan); padding: 20px; border-radius: 8px; margin: 15px 0; text-align: center; width: 85%;">
+                <p>Puntaje Total: <strong id="res-score" style="color:var(--neon-cyan); font-size: 1.6rem;">0</strong></p>
+                <p>Monedas Ganadas: <span id="res-coins" style="color:var(--neon-gold);">0</span></p>
+                <p>Precisión: <span id="res-correct">0</span> / 50</p>
+            </div>
+            <button class="btn" onclick="showScreen('difficulty-screen')">Reintentar</button>
+            <button class="btn btn-secondary" onclick="showScreen('menu-screen')">Menú Principal</button>
+        </div>
+
+        <div id="scores-screen" class="screen">
+            <h1>RANKING LOCAL</h1>
+            <div style="background: rgba(0,0,0,0.5); border:1px solid var(--neon-purple); padding: 15px; border-radius: 6px; width: 80%; margin: 15px 0;">
+                <p style="margin:6px 0;">1. CyberTech_Admin — 850 pts</p>
+                <p style="margin:6px 0;">2. HardwareGuru — 620 pts</p>
+                <p style="margin:6px 0;">3. Master_Overclock — 490 pts</p>
+                <p style="margin:6px 0; color:var(--neon-cyan);">4. Jugador Actual — <span id="rank-current-score">0</span> pts</p>
+            </div>
+            <button class="btn btn-secondary" onclick="showScreen('menu-screen')">Volver</button>
+        </div>
+
+        <div id="config-screen" class="screen">
+            <h1>CONFIGURACIÓN</h1>
+            <button class="btn" onclick="toggleAudio()">EFECTOS DE AUDIO: <span id="audio-status">ACTIVADO</span></button>
+            <button class="btn btn-secondary" onclick="showScreen('menu-screen')">Volver</button>
+        </div>
+    </div>
+
+    <script>
+        // SINTETIZADOR WEB AUDIO API (Generador de efectos de sonido sin archivos externos)
+        const AudioEngine = {
+            enabled: true,
+            ctx: null,
+            init() {
+                if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+            },
+            playSuccess() {
+                if (!this.enabled) return;
+                this.init();
+                let osc = this.ctx.createOscillator();
+                let gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.frequency.setValueAtTime(523.25, this.ctx.currentTime); // C5
+                osc.frequency.exponentialRampToValueAtTime(880, this.ctx.currentTime + 0.15); // A5
+                gain.gain.setValueAtTime(0.12, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.15);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.15);
+            },
+            playError() {
+                if (!this.enabled) return;
+                this.init();
+                let osc = this.ctx.createOscillator();
+                let gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.frequency.setValueAtTime(180, this.ctx.currentTime);
+                osc.frequency.linearRampToValueAtTime(70, this.ctx.currentTime + 0.22);
+                gain.gain.setValueAtTime(0.15, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.22);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.22);
+            }
+        };
+
+        // BASE DE DATOS DE 50 PREGUNTAS (ENUNCIADOS Y RESPUESTAS TEXTUALES SOLICITADAS)
+        const rawDatabase = [
+            { id: 1, diff: "easy", cat: "Microprocesadores", q: "¿Qué es un microprocesador y cuál es su función principal en una computadora?", a: "Un microprocesador es un circuito integrado que realiza las funciones de la CPU, ejecutando instrucciones y controlando las operaciones del computador. Su función principal es procesar datos y ejecutar programas.", distractors: ["Es una unidad de almacenamiento óptico destinada únicamente a guardar archivos multimedia.", "Es un módulo de memoria volátil que se encarga de dar alimentación eléctrica a la placa madre.", "Es una tarjeta de interfaz de red que transmite paquetes de datos por el puerto Ethernet."] },
+            { id: 2, diff: "medium", cat: "Arquitectura Ryzen", q: "¿Cuál fue la principal innovación de la arquitectura Ryzen frente a generaciones anteriores?", a: "La principal innovación de la arquitectura Ryzen fue la introducción del diseño \"chiplet\", que mejora la escalabilidad y eficiencia al separar componentes en diferentes chips interconectados .", distractors: ["Eliminar por completo el uso de memoria caché en el die.", "La integración obligatoria de una GPU dedicada de 8GB en el socket.", "Sustituir el cobre del zócalo por pines ópticos de cuarzo."] },
+            { id: 3, diff: "easy", cat: "Nomenclatura", q: "¿Qué significa la nomenclatura \"Ryzen 5 3600\"?", a: "\"Ryzen 5 3600\" significa que es un procesador de la serie Ryzen 5 (gama media), con modelo 3600, basado en la arquitectura Zen 2 y fabricado con proceso de 7 nm.", distractors: ["Indica que posee 5 núcleos físicos a una frecuencia base de 3600 GHz.", "Significa que es la quinta generación de procesadores para laptops de 3.6 Watts.", "Indica que es un modelo tope de gama para servidores con 3600 hilos."] },
+            { id: 4, diff: "medium", cat: "Fabricación Intel", q: "¿Qué tecnología de fabricación utiliza Intel en sus procesadores Core de 10a generación?", a: "Intel utiliza tecnología de fabricación de 10 nm en sus procesadores Core de 10a generación .", distractors: ["Intel utiliza tecnología de fabricación de 3 nm exclusivamente.", "Intel utiliza un proceso plano analógico de 45 nm.", "Intel utiliza tecnología de fabricación vacuolar de 90 nm."] },
+            { id: 5, diff: "easy", cat: "Núcleos e Hilos", q: "Explica la diferencia entre un núcleo (core) y un hilo (thread) en un procesador.", a: "Un núcleo es una unidad física dentro del procesador que puede ejecutar instrucciones de manera independiente. Un hilo es una unidad virtual de ejecución que permite que un núcleo maneje múltiples tareas simultáneamente, mejorando el rendimiento mediante multitarea.", distractors: ["El núcleo es el ventilador físico y el hilo es el cable que transmite la energía.", "Un hilo es un componente físico de silicio y el núcleo es un software del sistema operativo.", "No existe diferencia; ambos son términos idénticos para referirse a la velocidad de reloj."] },
+            { id: 6, diff: "medium", cat: "Tecnología SMT", q: "¿Qué ventaja ofrece la tecnología SMT (Simultaneous Multithreading) en Ryzen?", a: "La tecnología SMT en Ryzen permite que cada núcleo procese dos hilos simultáneamente, aumentando la eficiencia y capacidad de trabajo paralelo.", distractors: ["Reduce la temperatura del sistema a 0 grados absolutos.", "Duplica físicamente el tamaño del socket del procesador en tiempo real.", "Elimina la necesidad de contar con un sistema de almacenamiento SSD."] },
+            { id: 7, diff: "easy", cat: "Gamas Intel Core", q: "¿Cuál es la diferencia entre las series Intel Core i3, i5, i7 e i9?", a: "La diferencia entre Intel Core i3, i5, i7 e i9 es principalmente la cantidad de núcleos, hilos, frecuencia y características avanzadas. i3 es básico, i5 gama media, i7 alto rendimiento y i9 tope de gama con mayor cantidad de núcleos e hilos.", distractors: ["Varían únicamente en el color de la etiqueta plástica de la caja.", "i3 es para smartphones, i5 para monitores, i7 para impresoras e i9 para servidores.", "Se diferencian en la cantidad de memoria RAM física que traen soldada por dentro."] },
+            { id: 8, diff: "medium", cat: "Arquitecturas Zen", q: "¿Qué generaciones de Ryzen corresponden a las arquitecturas \"Zen\", \"Zen 2\" y \"Zen 3\"?", a: "\"Zen\" corresponde a la primera generación Ryzen, \"Zen 2\" a la segunda generación (como Ryzen 3000) y \"Zen 3\" a la tercera generación (Ryzen 5000) .", distractors: ["Zen a procesadores portátiles, Zen 2 a consolas de video y Zen 3 a supercomputadoras.", "Zen corresponde a la serie Threadripper, Zen 2 a Athlon y Zen 3 a EPYC exclusivamente.", "Zen a procesadores de 32 bits, Zen 2 a procesadores de 16 bits y Zen 3 a los de 8 bits."] },
+            { id: 9, diff: "hard", cat: "Comparativa Arq.", q: "Menciona las principales diferencias entre la arquitectura Core de Intel y Ryzen de AMD.", a: "Las principales diferencias entre Core de Intel y Ryzen de AMD son el diseño monolítico de Intel frente al chiplet de Ryzen, la tecnología de fabricación (Intel suele estar en 10 nm o 7 nm), y diferencias en gestión de memoria y arquitectura interna .", distractors: ["Intel utiliza tubos de vacío internos y Ryzen utiliza microchipsets magnéticos.", "Intel no usa memoria caché y Ryzen solo ejecuta instrucciones en formato ARM.", "Ryzen solo funciona en computadoras móviles e Intel únicamente en escritorios."] },
+            { id: 10, diff: "easy", cat: "Overclocking", q: "¿Qué significa el término \"overclocking\" en relación con un microprocesador?", a: "Overclocking es aumentar la frecuencia de reloj del microprocesador por encima de su valor nominal para obtener más rendimiento, con mayor consumo energético y calor .", distractors: ["Es instalar un reloj digital en el escritorio del sistema operativo.", "Es reducir la frecuencia al mínimo para apagar el procesador sin desconectar el equipo.", "Es limpiar el polvo interno del procesador utilizando aire a presión."] },
+            { id: 11, diff: "easy", cat: "Frecuencia de Reloj", q: "¿Cómo influye la frecuencia de reloj en el rendimiento del procesador?", a: "La frecuencia de reloj determina cuántas instrucciones puede procesar el CPU por segundo; mayor frecuencia generalmente implica mejor rendimiento pero también mayor consumo y generación de calor .", distractors: ["Determina la capacidad total de almacenamiento de fotos en el disco duro.", "Controla la resolución de pantalla nativa del monitor secundario.", "No tiene ninguna influencia en la velocidad o procesamiento del sistema."] },
+            { id: 12, diff: "medium", cat: "Litografía", q: "Explica qué es la litografía en nanómetros (nm) y cómo afecta al diseño de un microprocesador.", a: "La litografía en nm es la medida de los transistores en el chip; menor nm indica tecnología más avanzada, menor consumo y mayor eficiencia .", distractors: ["Es la velocidad en revoluciones por minuto de la bomba de refrigeración líquida.", "Es el grosor del ventilador de aluminio colocado sobre el IHS del CPU.", "Es el peso total del procesador expresado en nanogramos."] },
+            { id: 13, diff: "medium", cat: "Memoria Caché", q: "¿Qué es la caché L1, L2 y L3 en un procesador y cuál es su función?", a: "Caché L1, L2 y L3 son memórias rápidas internas del procesador para almacenar datos e instrucciones recientes. L1 es la más rápida y pequeña, L3 la más grande y lenta, ayudando a reducir latencias.", distractors: ["Son tarjetas de expansión de almacenamiento externo que se conectan por puertos USB.", "Son particiones virtuales del disco duro utilizadas cuando la RAM se llena.", "Son algoritmos de limpieza que borran el historial de navegación de forma remota."] },
+            { id: 14, diff: "medium", cat: "Controlador Memoria", q: "¿Cuál es la función del controlador de memoria dentro de un microprocesador Ryzen?", a: "En Ryzen el controlador de memoria gestiona la comunicación entre el procesador y la memoria RAM para optimizar el acceso y la eficiencia.", distractors: ["Se encarga de controlar el flujo de corriente directa que viene de la fuente de poder.", "Regula el tráfico de datos entre la tarjeta de red Wi-Fi y el monitor.", "Comprime las fotos automáticamente antes de guardarlas en el almacenamiento."] },
+            { id: 15, diff: "hard", cat: "Conjunto Instrucciones", q: "Describe qué es un conjunto de instrucciones (Instruction Set Architecture, ISA).", a: "Un conjunto de instrucciones (ISA) es el lenguaje que entiende la CPU para ejecutar operaciones.", distractors: ["Es el manual impreso que viene dentro de la caja física del procesador.", "Es un programa antivirus preinstalado en el chip de la BIOS.", "Es la interfaz gráfica donde el usuario configura la fecha del sistema."] },
+            { id: 16, diff: "hard", cat: "ISA Ryzen", q: "¿Qué conjunto de instrucciones utiliza Ryzen?", a: "Ryzen utiliza un conjunto de instrucciones basado en x86-64 (AMD64)", distractors: ["Utiliza una arquitectura puramente basada en instruccionales de 8-bits Z80.", "Utiliza el conjunto de instrucciones exclusivo de procesadores RISC V-Mobile.", "Utiliza el conjunto de instrucciones analógico de arquitectura SPARC."] },
+            { id: 17, diff: "hard", cat: "ISA Intel Core", q: "¿Qué conjunto de instrucciones utiliza Intel Core?", a: "Intel Core también utiliza el conjunto de instrucciones x86-64.", distractors: ["Utiliza únicamente el conjunto de instrucciones ARMv8 de 32 bits.", "Utiliza el conjunto de instrucciones MIPS64 para servidores empresariales.", "Utiliza una ISA propietaria incompatible con cualquier software moderno."] },
+            { id: 18, diff: "medium", cat: "Chipset Motherboard", q: "¿Cuál es la importancia del chipset en una placa madre para la compatibilidad con procesadores Ryzen o Intel?", a: "El chipset en la placa madre es crucial para soportar características y compatibilidad con procesadores Ryzen o Intel, gestionando conexiones y funciones del sistema .", distractors: ["Solo sirve como disipador decorativo con luces para el área de audio.", "Es el componente encargado de almacenar los archivos personales del usuario.", "Permite encender el equipo en caso de que falle la batería del bios sin cables."] },
+            { id: 19, diff: "medium", cat: "Sockets AM4 / LGA1200", q: "¿Qué diferencias existen entre los sockets AM4 y LGA 1200?", a: "AM4 es el socket para Ryzen, diseñado para múltiples generaciones; LGA 1200 es para Intel 10a y 11a generación, con diferencias físicas y de conexión .", distractors: ["AM4 usa conexión inalámbrica por Bluetooth y LGA 1200 usa cable plano.", "AM4 es exclusivo para procesadores portátiles y LGA 1200 para servidores.", "No existe ninguna diferencia; ambos son conectores idénticos intercambiables."] },
+            { id: 20, diff: "easy", cat: "Turbo Boost Intel", q: "¿Qué es el Turbo Boost en procesadores Intel?", a: "Turbo Boost en Intel permite subir la frecuencia de núcleos activos automáticamente para mejorar el rendimiento temporalmente .", distractors: ["Es una turbina interna en el procesador que expulsa el polvo acumulado.", "Es una característica que duplica los núcleos físicos del CPU mediante software.", "Es un software que limpia el registro de Windows al encender el equipo."] },
+            { id: 21, diff: "easy", cat: "Precision Boost AMD", q: "¿Qué tecnología equivalente tiene AMD en Ryzen para aumentar la velocidad de reloj?", a: "Ryzen tiene tecnología equivalente llamada Precision Boost para aumentar la velocidad de reloj dinámicamente .", distractors: ["Tiene una tecnología denominada Hyper-Clock Nitro Extreme.", "Utiliza un sistema propietario conocido como Turbo-Radeon Drive.", "Posee un comando manual denominado Max-Speed Switch."] },
+            { id: 22, diff: "easy", cat: "Multitarea", q: "¿Cómo afecta el número de núcleos al rendimiento de aplicaciones multitarea?", a: "Más núcleos en un procesador mejoran el rendimiento en multitarea porque pueden ejecutar más procesos simultáneamente.", distractors: ["No afecta en absoluto; un solo núcleo ejecuta ilimitadas tareas sin retrasos.", "Tener más núcleos reduce el rendimiento debido a la saturación eléctrica.", "Provoca que el sistema operativo solo pueda abrir una aplicación por hora."] },
+            { id: 23, diff: "easy", cat: "Arquitectura 64-bits", q: "¿Qué es un procesador de 64 bits y cuál es su ventaja frente a uno de 32 bits?", a: "Un procesador de 64 bits puede manejar más memoria y operaciones más complejas que uno de 32 bits, mejorando capacidad y rendimiento", distractors: ["Tiene 64 núcleos físicos colocados en hilera dentro del encapsulado.", "Funciona a un voltaje de 64 Voltios continuos para ganar más velocidad.", "Es un chip diseñado únicamente para pantallas de 64 pulgadas de diagonal."] },
+            { id: 24, diff: "hard", cat: "Controlador PCIe", q: "Explica la importancia del Controlador PCIe en procesadores de última generación.", a: "El controlador PCIe en procesadores modernos gestiona la conexión y comunicación con dispositivos como GPUs, SSDs, siendo clave para ancho de banda y velocidad", distractors: ["Regula la temperatura ambiente alrededor del gabinete del equipo.", "Almacena copias de seguridad de la memoria ROM cuando el equipo se apaga.", "Se encarga de controlar el brillo de la pantalla en tarjetas integradas."] },
+            { id: 25, diff: "medium", cat: "Estándar PCIe", q: "¿Qué versión de PCI Express soportan Ryzen de 3a generación y Core Intel de 11a generación?", a: "Ryzen de 3a generación soporta PCIe 4.0; Core Intel de 11a generación también soporta PCIe 4.0", distractors: ["Ambos soportan únicamente la versión antigua PCI Express 1.0a.", "Soportan en exclusividad el estándar futuro PCIe 7.0 inalámbrico.", "Ryzen soporta PCIe 2.0 e Intel soporta únicamente conexiones AGP 8x."] },
+            { id: 26, diff: "medium", cat: "TDP Térmico", q: "¿Qué significa TDP (\"Thermal Design Power\") y por qué es importante?", a: "TDP es la potencia máxima que el sistema de refrigeración debe disipar; importante para controlar temperatura y eficiencia", distractors: ["Es el total de datos procesados por segundo en la tarjeta de video integrada.", "Es el tiempo que tarda el procesador en alcanzar los 100 grados Celsius.", "Es el diámetro del ventilador medido en milímetros de superficie."] },
+            { id: 27, diff: "easy", cat: "Eficiencia Energética", q: "¿Por qué es importante la eficiencia energética en un microprocesador moderno?", a: "La eficiencia energética reduce consumo y calor, clave para rendimiento sostenido y dispositivos portátiles", distractors: ["Para hacer que los juegos se vean con colores más brillantes y vivos.", "Para evitar instalar un sistema operativo en el disco de almacenamiento.", "Porque si el procesador consume energía se borra la memoria BIOS permanente."] },
+            { id: 28, diff: "easy", cat: "Precio/Rendimiento", q: "¿Qué ventajas tienen los procesadores Ryzen sobre Intel en relación precio/rendimiento?", a: "Ryzen ofrece mejor relación precio/rendimiento, con más núcleos e hilos a menor costo en muchas gamas", distractors: ["Ryzen son gratuitos con la compra de cualquier gabinete compatible.", "Intel exige pagar una suscripción mensual en efectivo para poder encender el procesador.", "Ryzen incluye una pantalla OLED de regalo dentro de cada empaque de fábrica."] },
+            { id: 29, diff: "medium", cat: "Tecnologías Gaming", q: "¿Qué tecnologías enfocadas en gaming implementan las CPUs Ryzen?", a: "CPUs Ryzen incluyen tecnologías como Smart Access Memory para gaming", distractors: ["Implementan motores de renderizado 3D directamente en el cable de corriente.", "Incluyen una tarjeta de video dedicada GeForce integrada en los pines.", "Utilizan algoritmos de emulación de consolas clásicas en la caché L1."] },
+            { id: 30, diff: "medium", cat: "Caché L3 en Juegos", q: "¿Cómo afecta la caché L3 al rendimiento en juegos o aplicaciones de edición de video?", a: "Caché L3 ayuda en juegos y edición al reducir tiempos de acceso a datos usados", distractors: ["Aumenta el tiempo de carga del sistema operativo a varios minutos extra.", "Satura la velocidad de la red local al duplicar la descarga de datos.", "No produce ningún efecto observable en aplicaciones exigentes o juegos."] },
+            { id: 31, diff: "hard", cat: "Interconexión", q: "¿Qué diferencias hay entre la arquitectura \"monolítica\" e \"Infinity Fabric\" en Ryzen?", a: "Arquitectura monolítica es un solo chip; Infinity Fabric es una red de interconexión que une chiplets en Ryzen, mejorando escalabilidad", distractors: ["Monolítica es una tecnología inalámbrica e Infinity Fabric requiere cables de fibra.", "Infinity Fabric es una tarjeta externa y la monolítica es un software instalable.", "Ambas son marcas registradas de memoria RAM pertenecientes a Intel."] },
+            { id: 32, diff: "medium", cat: "Gráficos Integrados", q: "¿Qué utilidad brinda el chip gráfico integrado (iGPU) en procesadores Intel Core?", a: "Chip gráfico integrado (iGPU) en Intel permite salida gráfica sin GPU dedicada, útil en PCs básicos", distractors: ["Sirve únicamente para procesar comandos de voz del sistema operativo.", "Permite aumentar la memoria RAM instalable a más de 1 Terabyte.", "Duplica la velocidad del procesador al enfriar el dado principal."] },
+            { id: 33, diff: "easy", cat: "Serie K Intel", q: "¿Qué característica especial tienen los procesadores Intel Core con la letra \"K\"?", a: "Procesadores Intel Core con letra \"K\" son desbloqueados para overclocking", distractors: ["Indica que son procesadores fabricados de plástico ultra resistente.", "Significa que están bloqueados de fábrica y no pueden ejecutar juegos.", "Que vienen con teclado y mouse de regalo dentro del embalaje."] },
+            { id: 34, diff: "easy", cat: "APU Ryzen", q: "¿Qué significa la familia Ryzen \"APU\" y en qué se diferencia del Ryzen normal?", a: "Ryzen APU incluye CPU y GPU integrados; Ryzen normal solo CPU", distractors: ["Ryzen APU se alimenta con baterías alcalinas y el normal con corriente alterna.", "Ryzen APU es solo para servidores y el normal solo para teléfonos celulares.", "No se diferencian en nada; APU es un término publicitario antiguo sin uso."] },
+            { id: 35, diff: "medium", cat: "Litografía 7nm", q: "¿Qué papel juega el proceso de fabricación de 7 nm en Ryzen 3000?", a: "Proceso de 7 nm en Ryzen 3000 mejora eficiencia y rendimiento frente a generaciones anteriores", distractors: ["Hace que el procesador requiera 7 voltios para poder encender.", "Reduce la memoria caché L3 a solo 7 kilobytes de espacio útil.", "Permite conectar 7 monitores VGA de forma analógica al gabinete."] },
+            { id: 36, diff: "hard", cat: "Microarquitecturas", q: "¿Qué procesadores Intel Core utilizan la arquitectura \"Willow Cove\"?", a: "Arquitectura \"Willow Cove\" es usada en procesadores Intel Core de 11a generación", distractors: ["Es utilizada únicamente en procesadores Intel Pentium 4 antiguos.", "Es la arquitectura interna de las consolas de videojuegos portátiles.", "Es usada exclusivamente en los procesadores Intel Celeron de 1ra generación."] },
+            { id: 37, diff: "medium", cat: "Virtualización", q: "Explica qué es la virtualización y si la soportan Ryzen e Intel Core.", a: "Virtualización es la creación de entornos virtuales; Ryzen e Intel Core la soportan para correr máquinas virtuales", distractors: ["Es la simulación de componentes mediante realidad aumentada en pantalla; no la soportan.", "Es el formateo automático del disco duro cuando se detectan fallas; solo Intel la apoya.", "Es un sistema de ahorro térmico que apaga los núcleos; ninguna CPU moderna la soporta."] },
+            { id: 38, diff: "hard", cat: "Ryzen Threadripper", q: "¿Cuáles son las principales diferencias entre Ryzen Threadripper y Ryzen para escritorio convencional?", a: "Ryzen Threadripper es para estaciones de trabajo con más núcleos y capacidad que Ryzen convencional", distractors: ["Threadripper es un chip de bajo costo pensado únicamente para computadoras de oficina básicas.", "Ryzen convencional no admite tarjeta de video y Threadripper solo usa puertos USB.", "Threadripper utiliza sockets portátiles de laptop e integra pantallas táctiles."] },
+            { id: 39, diff: "hard", cat: "Latencias", q: "¿Qué es la latencia en el contexto de memoria y caché de un procesador?", a: "Latencia es el retraso o tiempo que tardan datos en llegar desde memoria/caché al procesador, afectando velocidad", distractors: ["Es el consumo eléctrico medido en Amperios por hora de la tarjeta madre.", "Es el ancho de banda del bus PCI Express expresado en Gigabytes por segundo.", "Es la cantidad máxima de calor que puede emitir el ventilador antes de fallar."] },
+            { id: 40, diff: "medium", cat: "Impacto Memoria RAM", q: "¿Qué sucede con el rendimiento de un PC si se combinan un procesador Ryzen con memoria RAM lenta?", a: "Memoria RAM lenta limita el rendimiento de un procesador Ryzen al aumentar latencias y reducir velocidad efectiva", distractors: ["El rendimiento aumenta automáticamente al compensarse el voltaje con el procesador.", "La memoria RAM se destruye físicamente por el exceso de latencia generado.", "No ocurre absolutamente nada; la velocidad de la RAM no afecta la velocidad de Ryzen."] },
+            { id: 41, diff: "hard", cat: "Arquitectura Híbrida", q: "¿Qué ventajas ofrece la arquitectura híbrida en los procesadores Intel Core de 12a generación?", a: "Arquitectura híbrida Intel de 12a generación combina núcleos de alto rendimiento y eficiencia para mejor gestión de tareas", distractors: ["Permite utilizar energía solar y corriente eléctrica al mismo tiempo en el PC.", "Combina tarjetas de video NVIDIA y AMD en el mismo chip sin controladores.", "Permite cambiar de procesador sin necesidad de apagar la computadora."] },
+            { id: 42, diff: "hard", cat: "Diseño Chiplet", q: "¿Qué significa \"chiplet design\" en procesadores Ryzen y cómo mejora la escalabilidad?", a: "Chiplet design en Ryzen permite agregar núcleos y componentes en módulos separados, facilitando la escalabilidad", distractors: ["Significa imprimir el procesador en una hoja plástica flexible para reducir peso.", "Es la inclusión de micro-chips dentro de los cables SATA de almacenamiento.", "Consiste en fabricar la CPU usando únicamente circuitos analógicos de cuarzo."] },
+            { id: 43, diff: "hard", cat: "Evolución Zen", q: "¿Qué mejoras trae la arquitectura \"Zen 4\" en Ryzen comparada con \"Zen 3\"?", a: "Zen 4 mejora IPC, frecuencia y eficiencia respecto a Zen 3", distractors: ["Zen 4 vuelve al uso de memoria RAM DDR2 y procesadores de 32 bits.", "Zen 4 elimina la compatibilidad con el sistema operativo Windows 11.", "Zen 4 reduce el número máximo de núcleos físicos a solo 2 en todas las gamas."] },
+            { id: 44, diff: "hard", cat: "Memoria ECC", q: "¿Cuál es la importancia de la función ECC (Error-Correcting Code) y cuál de estas marcas la soporta?", a: "ECC corrige errores en memoria, importante en servidores; soportado en algunas CPUs AMD y Intel", distractors: ["ECC permite jugar videojuegos a resolución 8K en procesadores de gama baja.", "ECC es una función de overclocking automático que solo soporta la marca Intel.", "ECC duplica la velocidad de internet y no es soportado por ninguna CPU."] },
+            { id: 45, diff: "easy", cat: "Criterios Selección", q: "¿En qué casos es recomendable elegir un microprocesador Intel y en cuáles un Ryzen?", a: "Intel es recomendable en juegos con alta frecuencia y para ciertos programas específicos; Ryzen en multitarea, productividad y mejor costo", distractors: ["Intel es solo para reproducir música y Ryzen es únicamente para escribir documentos de texto.", "Intel es para computadoras portátiles a batería y Ryzen para supercomputadoras de la NASA.", "No existen criterios técnicos; se debe elegir de forma aleatoria sin importar el uso."] },
+            { id: 46, diff: "hard", cat: "Caché L1", q: "¿De qué manera influye el tamaño del cache L1 en el rendimiento del CPU?", a: "Cache L1 más grande reduce latencias en acceso datos e instrucciones, mejorando rendimiento CPU", distractors: ["Reduce la necesidad de utilizar un disipador de calor o ventilador sobre el chip.", "Aumenta el número de puertos USB disponibles en la parte trasera del gabinete.", "No influye en el rendimiento; la caché L1 está deshabilitada por defecto."] },
+            { id: 47, diff: "medium", cat: "Controlador DDR", q: "Explica la función del controlador de memoria DDR en ambos Ryzen e Intel.", a: "Controlador DDR en Ryzen e Intel optimiza acceso y frecuencia de memoria RAM para mejor rendimiento", distractors: ["Se encarga de transformar la corriente alterna de la pared en luz para la pantalla.", "Controla la velocidad del disco óptico durante la grabación de discos DVD.", "Regula las frecuencias de sonido emitidas por el altavoz de la placa madre."] },
+            { id: 48, diff: "easy", cat: "Hyper-Threading", q: "¿Qué es la tecnología Hyper-Threading y qué procesadores Intel la incluyen?", a: "Hyper-Threading es SMT de Intel; permite manejar dos hilos por núcleo. Incluido en i7 e i9 usualmente [general conocimiento].", distractors: ["Es un cable de fibra óptica que conecta el procesador con el monitor principal.", "Es una tecnología que permite duplicar los gigabytes del disco duro por software.", "Es un sistema de refrigeración líquida integrado en los pines del procesador."] },
+            { id: 49, diff: "easy", cat: "Móvil vs Escritorio", q: "¿Qué diferencia hay entre un procesador móvil y uno de escritorio dentro de las familias Ryzen e Intel Core?", a: "Procesadores móviles son optimizados para menor consumo y calor con frecuencias menores; de escritorio para máximo rendimiento", distractors: ["Los procesadores móviles funcionan con tarjetas SIM de telefonía y los de escritorio no.", "Los procesadores de escritorio son de madera y los móviles son de cristal pulido.", "No existe ninguna diferencia; ambos consumen exactamente 300 Watts continuos."] },
+            { id: 50, diff: "medium", cat: "Evolución Mercado", q: "Analiza brevemente la evolución de ambos fabricantes (AMD e Intel) en el último lustro.", a: "AMD ha ganado cuota con Ryzen y chiplet, mejorando eficiencia; Intel está recuperando terreno con híbridos y nuevas arquitecturas", distractors: ["Ambas empresas dejaron de fabricar procesadores para dedicarse a las pantallas.", "Intel compró a la empresa AMD unificando todas sus arquitecturas en una sola.", "Ningún fabricante presentó cambios o innovaciones técnicas en los últimos 5 años."] }
+        ];
+
+        // ESTADO DEL JUEGO
+        let player = {
+            score: 0,
+            lives: 3,
+            streak: 1.0,
+            coins: 0,
+            level: 1,
+            xp: 0,
+            correctAnswers: 0,
+            badges: [false, false, false]
+        };
+
+        let gameSession = {
+            difficulty: 'easy',
+            questions: [],
+            currentIndex: 0,
+            timer: null,
+            timeLeft: 100,
+            timerSpeed: 100
+        };
+
+        // CANVAS BACKGROUND ANIMATION
+        const canvas = document.getElementById('bg-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function initCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            particles = [];
+            for (let i = 0; i < 45; i++) {
+                particles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    vx: (Math.random() - 0.5) * 0.4,
+                    vy: (Math.random() - 0.5) * 0.4,
+                    size: Math.random() * 2 + 1
+                });
+            }
+        }
+
+        function renderCanvas() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = "rgba(0, 243, 255, 0.25)";
+            ctx.strokeStyle = "rgba(157, 0, 255, 0.08)";
+            
+            particles.forEach((p, idx) => {
+                p.x += p.vx;
+                p.y += p.vy;
+                if (p.x < 0 || p.x > canvas.width) p.vx *= -1;
+                if (p.y < 0 || p.y > canvas.height) p.vy *= -1;
+
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+
+                for (let j = idx + 1; j < particles.length; j++) {
+                    let p2 = particles[j];
+                    let dist = Math.hypot(p.x - p2.x, p.y - p2.y);
+                    if (dist < 120) {
+                        ctx.beginPath();
+                        ctx.moveTo(p.x, p.y);
+                        ctx.lineTo(p2.x, p2.y);
+                        ctx.stroke();
+                    }
+                }
+            });
+            requestAnimationFrame(renderCanvas);
+        }
+
+        window.addEventListener('resize', initCanvas);
+        initCanvas();
+        renderCanvas();
+
+        // CONTROL DE NAVEGACIÓN
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        function toggleAudio() {
+            AudioEngine.enabled = !AudioEngine.enabled;
+            document.getElementById('audio-status').innerText = AudioEngine.enabled ? 'ACTIVADO' : 'DESACTIVADO';
+        }
+
+        // LÓGICA DE JUEGO
+        function startGame(diff) {
+            gameSession.difficulty = diff;
+            player.score = 0;
+            player.lives = diff === 'hard' ? 1 : 3;
+            player.streak = 1.0;
+            player.correctAnswers = 0;
+            gameSession.currentIndex = 0;
+
+            // Filtrar según la dificultad elegida o mezclar
+            let pool = rawDatabase.slice();
+            if (diff === 'easy') {
+                pool = pool.filter(q => q.diff === 'easy' || q.diff === 'medium');
+            } else if (diff === 'hard') {
+                pool = pool.filter(q => q.diff === 'hard' || q.diff === 'medium');
+            }
+            gameSession.questions = pool.sort(() => Math.random() - 0.5);
+
+            // Ajuste de velocidad del temporizador por dificultad
+            gameSession.timerSpeed = diff === 'easy' ? 250 : (diff === 'medium' ? 180 : 100);
+
+            updateHUD();
+            showScreen('quiz-screen');
+            loadQuestion();
+        }
+
+        function updateHUD() {
+            document.getElementById('lives-val').innerText = player.lives;
+            document.getElementById('score-val').innerText = player.score;
+            document.getElementById('streak-val').innerText = player.streak.toFixed(1);
+            document.getElementById('coins-val').innerText = player.coins;
+            document.getElementById('lvl-val').innerText = player.level;
+            document.getElementById('xp-bar-inner').style.width = player.xp + '%';
+
+            document.getElementById('prof-lvl').innerText = player.level;
+            document.getElementById('prof-xp').innerText = player.xp;
+            document.getElementById('rank-current-score').innerText = player.score;
+        }
+
+        function addXP(amount) {
+            player.xp += amount;
+            if (player.xp >= 100) {
+                player.level++;
+                player.xp -= 100;
+                player.coins += 25; // Recompensa de subida de nivel
+            }
+        }
+
+        function checkBadges() {
+            if (player.correctAnswers >= 1) player.badges[0] = true;
+            if (player.streak >= 2.0) player.badges[1] = true;
+            if (player.score >= 100) player.badges[2] = true;
+
+            player.badges.forEach((unlocked, idx) => {
+                let badgeEl = document.getElementById(`badge-${idx+1}`);
+                if (unlocked && badgeEl) badgeEl.classList.add('unlocked');
+            });
+        }
+
+        function loadQuestion() {
+            if (gameSession.currentIndex >= gameSession.questions.length || player.lives <= 0) {
+                endGame();
+                return;
+            }
+
+            const qData = gameSession.questions[gameSession.currentIndex];
+            document.getElementById('question-category').innerText = `MÓDULO: ${qData.cat} [${qData.diff.toUpperCase()}]`;
+            document.getElementById('question-counter').innerText = `PREGUNTA ${gameSession.currentIndex + 1}/${gameSession.questions.length}`;
+            document.getElementById('question-box').innerText = `${qData.id}. ${qData.q}`;
+            document.getElementById('feedback-box').style.display = 'none';
+
+            // Preparar opciones (Respuesta correcta + 3 distractores mezclados)
+            let options = [
+                { text: qData.a, correct: true },
+                { text: qData.distractors[0], correct: false },
+                { text: qData.distractors[1], correct: false },
+                { text: qData.distractors[2], correct: false }
+            ].sort(() => Math.random() - 0.5);
+
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+
+            options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'opt-btn';
+                btn.innerText = `${String.fromCharCode(65 + idx)}) ${opt.text}`;
+                btn.onclick = () => selectOption(opt.correct, btn);
+                container.appendChild(btn);
+            });
+
+            startTimer();
+        }
+
+        function startTimer() {
+            clearInterval(gameSession.timer);
+            gameSession.timeLeft = 100;
+            const line = document.getElementById('timer-line');
+
+            gameSession.timer = setInterval(() => {
+                gameSession.timeLeft -= 1;
+                line.style.width = gameSession.timeLeft + '%';
+
+                if (gameSession.timeLeft <= 0) {
+                    clearInterval(gameSession.timer);
+                    processResult(false, null);
+                }
+            }, gameSession.timerSpeed);
+        }
+
+        function selectOption(isCorrect, btnEl) {
+            clearInterval(gameSession.timer);
+            processResult(isCorrect, btnEl);
+        }
+
+        function processResult(isCorrect, btnEl) {
+            const allBtns = document.querySelectorAll('.opt-btn');
+            allBtns.forEach(b => b.style.pointerEvents = 'none');
+
+            const qData = gameSession.questions[gameSession.currentIndex];
+
+            if (isCorrect) {
+                if (btnEl) btnEl.classList.add('correct');
+                AudioEngine.playSuccess();
+                
+                let bonusSpeed = Math.floor(gameSession.timeLeft / 10);
+                let pts = Math.round((10 + bonusSpeed) * player.streak);
+                player.score += pts;
+                player.coins += 5;
+                player.correctAnswers++;
+                player.streak = Math.min(player.streak + 0.2, 3.0);
+                addXP(20);
+                
+                document.getElementById('feedback-text').innerHTML = `<span style="color:var(--neon-green);">¡RESPUESTA CORRECTA!</span> (+${pts} pts)<br>${qData.a}`;
+            } else {
+                if (btnEl) btnEl.classList.add('wrong');
+                AudioEngine.playError();
+
+                // Destacar respuesta correcta
+                allBtns.forEach(b => {
+                    if (b.innerText.includes(qData.a)) b.classList.add('correct');
+                });
+
+                player.score = Math.max(0, player.score - 5);
+                player.lives--;
+                player.streak = 1.0;
+
+                document.getElementById('feedback-text').innerHTML = `<span style="color:var(--neon-red);">RESPUESTA INCORRECTA (-5 pts)</span><br><strong>Respuesta esperada:</strong> ${qData.a}`;
+            }
+
+            checkBadges();
+            updateHUD();
+
+            document.getElementById('feedback-box').style.display = 'block';
+        }
+
+        function nextQuestion() {
+            gameSession.currentIndex++;
+            loadQuestion();
+        }
+
+        function endGame() {
+            clearInterval(gameSession.timer);
+            document.getElementById('res-score').innerText = player.score;
+            document.getElementById('res-coins').innerText = player.coins;
+            document.getElementById('res-correct').innerText = player.correctAnswers;
+
+            const resTitle = document.getElementById('results-title');
+            if (player.lives <= 0) {
+                resTitle.innerText = "SISTEMA COMPROMETIDO (FALLO)";
+                resTitle.style.color = "var(--neon-red)";
+            } else {
+                resTitle.innerText = "DIAGNÓSTICO EXITOSO";
+                resTitle.style.color = "var(--neon-cyan)";
+            }
+
+            showScreen('results-screen');
+        }
+    </script>
+</body>
+</html>
